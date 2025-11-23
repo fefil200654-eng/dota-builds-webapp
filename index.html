@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dota 2 Pro Builds</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    /* ------------------------------------------------ */
+    /* THEME: CYBER MAGE / GLASS DARK                   */
+    /* ------------------------------------------------ */
+    :root {
+      --bg-dark: #0f1115;
+      --bg-card: rgba(30, 35, 45, 0.6);
+      --accent: #00d2ff;
+      --accent-glow: rgba(0, 210, 255, 0.4);
+      --danger: #ff4b4b;
+      --text-main: #ffffff;
+      --text-sec: #a0aab5;
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --card-radius: 16px;
+    }
+
+    body {
+      margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      -webkit-tap-highlight-color: transparent;
+      padding-top: 70px;
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(60, 20, 20, 0.4) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(20, 40, 80, 0.4) 0%, transparent 40%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    /* --- Header & Search --- */
+    .app-header {
+      position: fixed; top: 0; left: 0; right: 0;
+      padding: 15px 16px;
+      z-index: 100;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      background: linear-gradient(to bottom, rgba(15,17,21, 0.9), rgba(15,17,21, 0));
+      transition: transform 0.3s ease;
+    }
+
+    .search input {
+      width: 100%; box-sizing: border-box;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 12px 12px 12px 44px;
+      font-size: 16px; color: #fff; outline: none;
+      transition: all 0.3s ease;
+    }
+    .search input:focus {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--accent);
+      box-shadow: 0 0 15px var(--accent-glow);
+    }
+    .search::before {
+      content: '🔍'; position: absolute;
+      left: 28px; top: 50%; transform: translateY(-50%);
+      opacity: 0.6; pointer-events: none;
+    }
+
+    /* --- Heroes Grid (3D Cards) --- */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(95px, 1fr));
+      gap: 16px; padding: 16px; padding-bottom: 40px;
+    }
+
+    .hero-card {
+      position: relative;
+      background: var(--bg-card);
+      border-radius: var(--card-radius);
+      overflow: hidden;
+      border: 1px solid var(--glass-border);
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      transform-style: preserve-3d;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    .hero-card:active { transform: scale(0.94); }
+    .hero-card::after {
+      content: ''; position: absolute; top:0; left:0; right:0; bottom:0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    .hero-image-wrap {
+      width: 100%; aspect-ratio: 16/9; overflow: hidden;
+    }
+    .hero-image { width: 100%; height: 100%; object-fit: cover; transition: 0.4s; }
+    .hero-info { padding: 8px 4px; text-align: center; background: rgba(0,0,0,0.3); }
+    .hero-name { font-size: 12px; font-weight: 600; color: #fff; text-shadow: 0 1px 2px black; }
+
+    /* --- Build Screen (Modal) --- */
+    #buildContainer {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: var(--bg-dark); z-index: 200;
+      overflow-y: auto;
+      transform: translateY(100%); opacity: 0;
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s;
+    }
+    #buildContainer.slide-in { transform: translateY(0); opacity: 1; }
+    #buildContainer.hidden { display: none; }
+
+    /* Hero Header with Blur */
+    .hero-header-bg {
+      position: relative; height: 240px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: flex-end;
+      padding-bottom: 20px; overflow: hidden;
+      background: #15171e;
+    }
+    .hero-bg-blur {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background-size: cover; background-position: center;
+      filter: blur(20px) brightness(0.4); opacity: 0.7; z-index: 0;
+    }
+    .hero-avatar {
+      position: relative; z-index: 2;
+      width: 100px; height: 100px; border-radius: 50%;
+      border: 3px solid rgba(255,255,255,0.2);
+      box-shadow: 0 0 30px var(--accent-glow);
+      object-fit: cover;
+      animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    @keyframes popIn { from {transform: scale(0);} to {transform: scale(1);} }
+
+    .hero-title-large {
+      position: relative; z-index: 2; margin-top: 12px;
+      font-size: 26px; font-weight: 800; text-transform: uppercase;
+      background: linear-gradient(to right, #fff, #b0c0d0);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+
+    /* Sections */
+    .build-sections-container { padding: 20px 16px 80px; }
+    .section-block {
+      margin-bottom: 24px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 16px; padding: 16px;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    .section-title {
+      font-size: 13px; font-weight: 700; color: #fff;
+      text-transform: uppercase; margin: 0 0 12px 0;
+      display: flex; align-items: center;
+    }
+    .section-title::before {
+      content: ''; width: 4px; height: 14px;
+      background: var(--accent); margin-right: 8px;
+      border-radius: 2px; box-shadow: 0 0 10px var(--accent);
+    }
+
+    /* Items Grid */
+    .items-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .item-box { width: 64px; display: flex; flex-direction: column; align-items: center; }
+    .item-img-wrap {
+      width: 64px; height: 46px; border-radius: 8px;
+      overflow: hidden; border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4); position: relative;
+    }
+    .item-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .item-label {
+      font-size: 10px; color: var(--text-sec); text-align: center;
+      margin-top: 5px; line-height: 1.1;
+      max-height: 22px; overflow: hidden;
+    }
+
+    /* Counter Picks Style */
+    .counters-section .section-title::before { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
+    .counters-section .item-img-wrap {
+      border-radius: 50%; width: 50px; height: 50px;
+      border: 2px solid var(--danger);
+    }
+    .counters-section .item-box { width: 54px; }
+
+    /* Skeleton Loader */
+    .skeleton {
+      background: #1e232d;
+      background-image: linear-gradient(90deg, #1e232d 0px, #2a303c 40px, #1e232d 80px);
+      background-size: 600px; animation: shine 1.6s infinite linear;
+    }
+    @keyframes shine { 0% {background-position: -100px;} 100% {background-position: 140px;} }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="search">
+      <input id="searchInput" type="search" placeholder="Поиск героя..." />
+    </div>
+  </header>
+
+  <main>
+    <div id="heroesGrid" class="grid"></div>
+
+    <div id="buildContainer" class="hidden">
+        <div class="hero-header-bg">
+            <div id="heroBgBlur" class="hero-bg-blur"></div>
+            <img id="buildHeroImg" class="hero-avatar skeleton" src="" alt="">
+            <div id="buildHeroName" class="hero-title-large"></div>
+        </div>
+
+        <div id="buildSections" class="build-sections-container"></div>
+    </div>
+  </main>
+
+  <script src="heroes_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
